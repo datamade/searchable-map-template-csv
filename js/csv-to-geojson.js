@@ -3,7 +3,15 @@ function convertCsvToGeojson(data) {
   var latName = getColName(csvObject, ['lat', 'Lat', 'LAT', 'latitude', 'Latitude', 'LATITUDE']);
   var lonName = getColName(csvObject, ['lng', 'Lng', 'LNG', 'lon', 'Lon', 'LON', 'longitude', 'Longitude', 'LONGITUDE']);
 
-  return GeoJSON.parse(latLonColumnsToNumbers(massageData(csvObject), latName, lonName), {
+  var rows = latLonColumnsToNumbers(massageData(csvObject), latName, lonName);
+  // Drop rows with a missing or non-numeric lat/lon so the rest of the
+  // file still renders. GeoJSON.parse would otherwise blow up trying to
+  // build a Point from NaN.
+  rows = rows.filter(function(item) {
+    return !isNaN(item[latName]) && !isNaN(item[lonName]);
+  });
+
+  return GeoJSON.parse(rows, {
     Point: [latName, lonName]
   });
 }
